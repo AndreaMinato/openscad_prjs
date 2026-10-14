@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SCAD Viewer</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <header>
+    <strong class="brand">SCAD Viewer</strong>
+    <label>File <select id="file"></select></label>
+    <label>Variante <select id="variant"></select></label>
+    <span class="spacer"></span>
+    <button id="reset" title="Riporta tutti i parametri ai default del file">Reset parametri</button>
+    <button id="fit" title="Inquadra il modello">Inquadra</button>
+    <button id="download" class="primary" title="Scarica lo STL del modello visualizzato">Scarica STL</button>
+  </header>
+  <main>
+    <aside id="params"></aside>
+    <section id="stage">
+      <div id="view"></div>
+      <div id="status"></div>
+      <div id="flash">↻ file aggiornato</div>
+      <pre id="log"></pre>
+    </section>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

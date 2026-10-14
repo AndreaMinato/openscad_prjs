@@ -59,10 +59,14 @@ curl -fsSL https://raw.githubusercontent.com/AndreaMinato/openrscad/ci/cli-binar
 Poi:
 
 ```bash
-./export.sh dryer-helper/variants/ab_test.txt
+./export.sh                                   # tutti i progetti della repo
+./export.sh dryer-helper                      # tutti i file di varianti del progetto
+                                              # (o il pezzo di default se non ne ha)
+./export.sh dryer-helper/variants/ab_test.txt # un solo file di varianti
+./export.sh dryer-helper/dryer_helper.scad    # solo il pezzo di default
 ```
 
-Gli STL (e i PNG) finiscono nella cartella del progetto, in `<progetto>/export/<variante>/` (ignorata da git); alla fine c'è un riepilogo
+Gli STL finiscono nella cartella del progetto, in `<progetto>/export/<variante>/` (`export/default/` per il pezzo di default; ignorata da git); con `--png` le anteprime vanno in `<progetto>/images/<pezzo>.png` (versionate, sovrascritte a ogni export); alla fine c'è un riepilogo
 con misure di ogni pezzo, tempi, errori e il totale da stampare (somma dei `qty`).
 
 Prima di renderizzare controlla tutto il file di varianti e si ferma se trova:
@@ -72,7 +76,7 @@ valori fuori dal range degli slider o dalle opzioni dei menu, pezzi duplicati.
 | Opzione | Cosa fa |
 |---|---|
 | `--only NOME` | solo quel pezzo (ripetibile) |
-| `--png` | anche un'anteprima PNG per pezzo |
+| `--png` | anche un'anteprima PNG per pezzo, in `<progetto>/images/` |
 | `--3mf` | esporta `.3mf` invece di `.stl` |
 | `--jobs N` | N render in parallelo |
 | `--check` | controlla soltanto il file di varianti, senza renderizzare |

@@ -1,0 +1,5 @@
+# exported meshes, regenerate from the .scad
+*.stl
+*.3mf
+*.amf
+.DS_Store

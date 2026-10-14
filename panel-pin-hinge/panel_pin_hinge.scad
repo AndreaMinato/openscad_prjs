@@ -1,9 +1,37 @@
-// Modular hinged panel
-// Panels sit on a fixed grid; hinges repeat per grid unit, so any two
-// panels that share an edge fit together.
-//   right / top edges   -> 1 knuckle per unit
-//   left / bottom edges -> 2 knuckles per unit
-// Turn off the hinges on a side to make a terminal (border) panel.
+// =====================================================================
+//  PANEL - PIN HINGE  (v1)
+// =====================================================================
+//  Modular perforated panel. Panels snap into a fixed grid and are joined
+//  by hinges; a length of 1.75 mm filament is used as the hinge pin.
+//
+//  GRID
+//    Every panel is unit x N mm (unit = 50 by default). Hinges repeat per
+//    grid unit, so any two panels that share an edge fit together
+//    (a 2x1 next to two 1x1, a 4x3 next to a 1x3, ...).
+//      left / bottom edges -> 2 knuckles per unit
+//      right / top edges   -> 1 knuckle per unit
+//    A panel's RIGHT edge mates with the next panel's LEFT edge, its TOP
+//    edge with the BOTTOM edge of the panel above.
+//
+//  BORDER (TERMINAL) PANELS
+//    Turn off the hinges on the outer sides: those sides extend to the
+//    full grid edge, so the assembly covers exactly the planned area.
+//    Use extra_x / extra_y for odd-size strips (>= ~20 mm to keep hinges).
+//
+//  HOW TO USE
+//    One STL per variant: set the Customizer values, render (F6),
+//    export STL, change values, export the next one.
+//    Example 27 x 41 cm:  4x4 (no L,B)  1u+20 x 4 (no R,B)  4x3 (no L)
+//                         1u+20 x 3 (no R)  4x1+10 (no L,T)  1u+20 x 1+10 (no R,T)
+//
+//  PRINT NOTES
+//    - Bambu Studio "Infill failed": set Top surface pattern to Monotonic
+//      (the default "Monotonic line" crashes on some vent layouts).
+//    - The 1.8 mm horizontal pin hole sags while printing: 1.75 filament
+//      may need sanding. Superseded by panel-snap-hinge.
+//
+//  STATUS: printed, works; pin fit is tight.
+// =====================================================================
 
 /* [Size] */
 unit    = 50;  // grid pitch in mm

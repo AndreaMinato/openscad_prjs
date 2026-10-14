@@ -1,0 +1,3 @@
+# panel-snap-hinge: test pair to tune the snap before printing big panels
+# two 1x1 pieces without vents, joined right-to-left (clip -> rod)
+test_1x1   units_x=1 units_y=1 vent_d=0 hinge_top=false hinge_bottom=false qty=2

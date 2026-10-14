@@ -23,8 +23,51 @@ Le due versioni **non sono compatibili** tra loro.
 
 ## Come usarli
 
-- **OpenSCAD desktop**: apri il `.scad`, imposta i valori nel Customizer, Render (F6), esporta STL.
-- **Online**, senza installare nulla: incolla il codice in [OpenSCAD Playground](https://www.devtoolsdaily.com/openscad/playground/).
+### Installazione (macOS)
+
+```bash
+brew install --cask openscad@snapshot
+```
+
+Usa la versione *snapshot*: ha il motore **Manifold**, molto più veloce della stabile 2021.01.
+Attivalo in *Preferences → Advanced → 3D Rendering Backend → Manifold*.
+
+### Anteprima locale (playground in locale)
+
+1. Apri il `.scad` in OpenSCAD.
+2. Attiva *Design → Automatic Reload and Preview*.
+3. Modifica il file nel tuo editor (VS Code, ecc.): a ogni salvataggio OpenSCAD ricarica e aggiorna l'anteprima (F5).
+4. *Window → Customizer* mostra i parametri come slider e caselle, raggruppati come nel codice.
+5. Render completo (F6), poi *File → Export → STL*.
+
+### Da riga di comando
+
+Il binario è dentro l'app (verifica il nome esatto in `/Applications`):
+
+```bash
+alias openscad="/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD"
+```
+
+Esportare un STL con parametri diversi dai default:
+
+```bash
+openscad --backend=manifold -o pannello_4x4.stl \
+  -D units_x=4 -D units_y=4 -D hinge_left=false -D hinge_bottom=false \
+  panel-snap-hinge/panel_snap_hinge.scad
+```
+
+Anteprima PNG senza aprire la GUI:
+
+```bash
+openscad --backend=manifold --render --imgsize=1200,800 --viewall --autocenter \
+  -o anteprima.png panel-snap-hinge/panel_snap_hinge.scad
+```
+
+I valori stringa vanno quotati così: `-D 'nome="valore"'`.
+
+### Online
+
+Senza installare nulla: incolla il codice in [OpenSCAD Playground](https://www.devtoolsdaily.com/openscad/playground/).
 
 Per i pannelli modulari: un STL per ogni variante (dimensione + lati con/senza cerniera).
 

@@ -3,3 +3,5 @@
 *.3mf
 *.amf
 .DS_Store
+*.png
+!**/images/*.png

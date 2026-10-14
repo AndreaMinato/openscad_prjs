@@ -5,3 +5,6 @@
 .DS_Store
 *.png
 !**/images/*.png
+out/
+node_modules/
+viewer/dist/

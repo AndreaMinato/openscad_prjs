@@ -1,21 +1,6 @@
-# openscad_prjs
-
-Progetti OpenSCAD parametrici per la stampa 3D.
-
-## Progetti
-
-| Progetto | Descrizione | Stato |
-|---|---|---|
-| [panel-pin-hinge](panel-pin-hinge/panel_pin_hinge.scad) | Pannello forato modulare su griglia da 5 cm, cerniere con perno in filamento da 1,75 mm. | v1, stampato: il perno entra stretto |
-| [panel-snap-hinge](panel-snap-hinge/panel_snap_hinge.scad) | Stesso pannello con cerniere a clip C: si monta a pressione, nessun pezzo extra. | v2, geometria verificata, da stampare |
-
-Le due versioni **non sono compatibili** tra loro.
-
-![Giunto a clip](panel-snap-hinge/images/joint.png)
-
 ## Convenzioni
 
-- Una cartella per progetto; dentro, il file `.scad` principale ed eventuali `images/`.
+- Una cartella per progetto; dentro, il file `.scad` principale, `variants/` (pezzi da esportare) ed eventuali `images/`.
 - La documentazione sta nel commento in testa a ogni `.scad`: cos'è, come si usa, note di stampa, stato.
 - I parametri sono raggruppati per il Customizer di OpenSCAD (`/* [Gruppo] */`); il commento sopra o accanto a ogni parametro ne è la descrizione.
 - Misure in millimetri. Il modello è centrato sull'origine.
@@ -23,54 +8,44 @@ Le due versioni **non sono compatibili** tra loro.
 
 ## Come usarli
 
-### Installazione (macOS)
+### Anteprima live nel browser (`viewer/`)
+
+Una pagina locale che mostra i `.scad` della repo in 3D e si aggiorna da sola
+a ogni salvataggio. Usa il motore [OpenRSCAD](https://github.com/matthova/openrscad)
+compilato in WebAssembly (`openrscad-engine`): niente da installare oltre a Node.
 
 ```bash
-brew install --cask openscad@snapshot
+cd viewer
+npm install      # la prima volta
+npm run dev      # apre http://localhost:5174
 ```
 
-Usa la versione *snapshot*: ha il motore **Manifold**, molto più veloce della stabile 2021.01.
-Attivalo in *Preferences → Advanced → 3D Rendering Backend → Manifold*.
+- **File**: tutti i `.scad` nelle cartelle dei progetti, trovati da soli (anche quelli nuovi).
+- **Live reload**: modifica il `.scad` nel tuo editor e salva: la pagina rifà il render mantenendo la vista.
+- **Customizer**: parametri generati dai gruppi `/* [Gruppo] */` e dai commenti del file; quelli cambiati sono evidenziati, con "↺ default" per riportarli al valore del file. Restano salvati per file nel browser.
+- **Variante**: applica una riga dei file in `variants/` (gli stessi di `export.sh`).
+- **Scarica STL**: lo STL binario di quello che vedi.
+- Sotto la vista: messaggi `echo`, warning ed errori.
 
-### Anteprima locale (playground in locale)
+Note: il render gira nel browser, un pannello 1×1 richiede meno di un secondo, un 4×4 con tutti i fori circa 15-20 s
+(per lavorarci più veloce metti temporaneamente `vent_d = 0`).
+OpenRSCAD è compatibile con OpenSCAD ma è un motore diverso: per gli STL definitivi `export.sh` usa OpenSCAD.
 
-1. Apri il `.scad` in OpenSCAD.
-2. Attiva *Design → Automatic Reload and Preview*.
-3. Modifica il file nel tuo editor (VS Code, ecc.): a ogni salvataggio OpenSCAD ricarica e aggiorna l'anteprima (F5).
-4. *Window → Customizer* mostra i parametri come slider e caselle, raggruppati come nel codice.
-5. Render completo (F6), poi *File → Export → STL*.
+### File di varianti
 
-### Da riga di comando
+`<progetto>/variants/<nome>.txt`, un pezzo per riga: nome dello STL e solo i
+parametri che cambiano rispetto ai default del `.scad`. `qty=N` non va a OpenSCAD,
+serve solo al riepilogo. `#` = commento.
 
-Il binario è dentro l'app (verifica il nome esatto in `/Applications`):
-
-```bash
-alias openscad="/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD"
+```
+# panel-snap-hinge/variants/copertura_27x41.txt
+4x4_noLB        units_x=4 units_y=4 hinge_left=false hinge_bottom=false
+1+20x4_noRB     units_x=1 extra_x=20 units_y=4 hinge_right=false hinge_bottom=false
+4x4             units_x=4 units_y=4 qty=3
 ```
 
-Esportare un STL con parametri diversi dai default:
-
-```bash
-openscad --backend=manifold -o pannello_4x4.stl \
-  -D units_x=4 -D units_y=4 -D hinge_left=false -D hinge_bottom=false \
-  panel-snap-hinge/panel_snap_hinge.scad
-```
-
-Anteprima PNG senza aprire la GUI:
-
-```bash
-openscad --backend=manifold --render --imgsize=1200,800 --viewall --autocenter \
-  -o anteprima.png panel-snap-hinge/panel_snap_hinge.scad
-```
-
-I valori stringa vanno quotati così: `-D 'nome="valore"'`.
-
-### Online
-
-Senza installare nulla: incolla il codice in [OpenSCAD Playground](https://www.devtoolsdaily.com/openscad/playground/).
-
-Per i pannelli modulari: un STL per ogni variante (dimensione + lati con/senza cerniera).
+I file di varianti si versionano: sono la distinta di quello che hai stampato.
 
 ## Note di stampa (Bambu Studio)
 
-Se lo slicing si ferma con **"Infill failed"**, imposta *Motivo superficie superiore* su **Monotonic** invece di *Monotonic line*.
+Se lo slicing si ferma con **"Infill failed"**, imposta _Motivo superficie superiore_ su **Monotonic** invece di _Monotonic line_.

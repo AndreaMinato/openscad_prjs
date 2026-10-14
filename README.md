@@ -29,12 +29,12 @@ npm run dev      # apre http://localhost:5174
 
 Note: il render gira nel browser, un pannello 1×1 richiede meno di un secondo, un 4×4 con tutti i fori circa 15-20 s
 (per lavorarci più veloce metti temporaneamente `vent_d = 0`).
-OpenRSCAD è compatibile con OpenSCAD ma è un motore diverso: per gli STL definitivi `export.sh` usa OpenSCAD.
+Per generare gli STL di tutti i pezzi di una variante: `export.sh` (sotto), stesso motore ma nativo e più veloce.
 
 ### File di varianti
 
 `<progetto>/variants/<nome>.txt`, un pezzo per riga: nome dello STL e solo i
-parametri che cambiano rispetto ai default del `.scad`. `qty=N` non va a OpenSCAD,
+parametri che cambiano rispetto ai default del `.scad`. `qty=N` non è un parametro,
 serve solo al riepilogo. `#` = commento.
 
 ```
@@ -45,6 +45,40 @@ serve solo al riepilogo. `#` = commento.
 ```
 
 I file di varianti si versionano: sono la distinta di quello che hai stampato.
+
+### `export.sh`: generare gli STL di una variante
+
+Usa la CLI di OpenRSCAD (`openrscad`), lo stesso motore del viewer, in versione nativa.
+Installazione (fork con i binari precompilati, finisce in `~/.local/bin`):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/AndreaMinato/openrscad/ci/cli-binaries/scripts/install.sh \
+  | OPENRSCAD_REPO=AndreaMinato/openrscad sh
+```
+
+Poi:
+
+```bash
+./export.sh dryer-helper/variants/ab_test.txt
+```
+
+Gli STL (e i PNG) finiscono nella cartella del progetto, in `<progetto>/export/<variante>/` (ignorata da git); alla fine c'è un riepilogo
+con misure di ogni pezzo, tempi, errori e il totale da stampare (somma dei `qty`).
+
+Prima di renderizzare controlla tutto il file di varianti e si ferma se trova:
+nomi di parametro inesistenti, valori del tipo sbagliato (es. `units_x=abc`, confrontato col default nel `.scad`),
+valori fuori dal range degli slider o dalle opzioni dei menu, pezzi duplicati.
+
+| Opzione | Cosa fa |
+|---|---|
+| `--only NOME` | solo quel pezzo (ripetibile) |
+| `--png` | anche un'anteprima PNG per pezzo |
+| `--3mf` | esporta `.3mf` invece di `.stl` |
+| `--jobs N` | N render in parallelo |
+| `--check` | controlla soltanto il file di varianti, senza renderizzare |
+| `--scad FILE` | `.scad` da usare, se nella cartella ce n'è più di uno |
+
+La CLI viene cercata in `$OPENRSCAD`, poi nel `PATH`, poi in `~/.local/bin`.
 
 ## Note di stampa (Bambu Studio)
 

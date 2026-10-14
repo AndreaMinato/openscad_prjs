@@ -62,7 +62,7 @@ Poi:
 ./export.sh                                   # tutti i progetti della repo
 ./export.sh dryer-helper                      # tutti i file di varianti del progetto
                                               # (o il pezzo di default se non ne ha)
-./export.sh dryer-helper/variants/ab_test.txt # un solo file di varianti
+./export.sh panel-snap-hinge/variants/test_snap.txt # un solo file di varianti
 ./export.sh dryer-helper/dryer_helper.scad    # solo il pezzo di default
 ```
 

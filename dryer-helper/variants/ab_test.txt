@@ -1,4 +1,0 @@
-# dryer-helper: A/B test, one plate per version, use one per sheet and compare
-# closed slots (default) vs open slots for quick hook-up
-closed     qty=1
-open       asole_aperte=true qty=1

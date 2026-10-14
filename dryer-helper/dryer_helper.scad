@@ -10,13 +10,11 @@
 //    - slots per corner configurable (default 2 instead of 3): fewer
 //      fabric layers squeezed together, the anchors dry better
 //    - 1 mm chamfer on slot and cross edges: less wear on the fabric
-//    - optional open slots (asole_aperte = true): side entry, quick hook-up
 //    - 4 mm plate (v1 ~7 mm)
 //
 //  HOW TO USE
 //    Thread each corner through the slots (over-under like a belt
 //    buckle), push the middle of the sheet into the cross, load as usual.
-//    variants/ab_test.txt exports the two versions to compare.
 //
 //  PRINT NOTES
 //    - Print flat, no supports.
@@ -40,10 +38,6 @@ dist_asola_est    = 52;    // distance of the outermost slot from the centre, mm
 lungh_max_asola   = 38;    // max slot length, mm
 margine_bordo     = 9;     // min material between slot end and plate edge, mm
 smusso            = 1;     // chamfer on slot, cross and outer edges, mm
-
-/* [Open slots] */
-asole_aperte      = false; // each slot gets a side entry towards the edge
-larghezza_gola    = 2.2;   // width of the side entry, mm
 
 /* [Centre cross] */
 croce_lungh       = 26;    // total length of each cross arm, mm
@@ -124,20 +118,6 @@ module asola_smussata(l, w, t) {
         cylinder(h = e, r1 = w / 2, r2 = w / 2 + e);
 }
 
-// fessura rettilinea (asole aperte): parte da x0 e prosegue per len
-module fessura_smussata(x0, len, w, t) {
-    e = smusso + 0.5;
-    // sezione a trapezio estrusa lungo x
-    module trapezio(z0, z1, w0, w1)
-        hull() {
-            translate([x0, -w0 / 2, z0]) cube([len, w0, eps]);
-            translate([x0, -w1 / 2, z1 - eps]) cube([len, w1, eps]);
-        }
-    trapezio(-0.5, smusso, w + 2 * e, w);
-    trapezio(smusso - eps, t - smusso + eps, w, w);
-    trapezio(t - smusso, t + 0.5, w, w + 2 * e);
-}
-
 module tagli() {
     t = spessore_piastra;
     // asole
@@ -145,12 +125,7 @@ module tagli() {
         for (i = [0 : n_asole - 1]) {
             r = dist_asola(i);
             l = lungh_asola(r);
-            translate([r, 0]) rotate(90) {
-                asola_smussata(l, larghezza_asola, t);
-                if (asole_aperte)
-                    // fessura dall'estremità dell'asola fino oltre il bordo
-                    fessura_smussata(l / 2 - larghezza_asola / 2, lato, larghezza_gola, t);
-            }
+            translate([r, 0]) rotate(90) asola_smussata(l, larghezza_asola, t);
         }
     // croce centrale
     asola_smussata(croce_lungh, croce_larg, t);

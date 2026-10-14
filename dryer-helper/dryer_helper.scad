@@ -107,27 +107,35 @@ module piastra() {
 }
 
 // ---------- 3D: tagli smussati ----------
-// asola smussata come solido convesso: hull di due "rocchetti" alle estremità
-// (coni a 45° sopra e sotto), sporge 0,5 mm oltre le facce
-module rocchetto(w, t) {
-    e = smusso + 0.5;
-    translate([0, 0, -0.5])     cylinder(h = e, r1 = w / 2 + e, r2 = w / 2);
-    translate([0, 0, t - smusso]) cylinder(h = e, r1 = w / 2, r2 = w / 2 + e);
-}
+// Un taglio smussato ha la forma di una clessidra: si allarga di "smusso"
+// verso entrambe le facce. Non è convesso, quindi si costruisce come unione
+// di tre hull: svasatura sotto, tratto dritto, svasatura sopra.
+// I tagli sporgono 0,5 mm oltre le facce per non avere superfici coincidenti.
+
+// asola (due semicerchi) di lunghezza l e larghezza w
 module asola_smussata(l, w, t) {
-    hull() {
-        translate([-(l - w) / 2, 0]) rocchetto(w, t);
-        translate([ (l - w) / 2, 0]) rocchetto(w, t);
-    }
+    e = smusso + 0.5;
+    module a_estremi() for (x = [-1, 1]) translate([x * (l - w) / 2, 0, 0]) children();
+    hull() a_estremi() translate([0, 0, -0.5])
+        cylinder(h = e, r1 = w / 2 + e, r2 = w / 2);
+    hull() a_estremi() translate([0, 0, smusso - eps])
+        cylinder(h = t - 2 * smusso + 2 * eps, r = w / 2);
+    hull() a_estremi() translate([0, 0, t - smusso])
+        cylinder(h = e, r1 = w / 2, r2 = w / 2 + e);
 }
-// fessura rettilinea smussata (per le asole aperte)
+
+// fessura rettilinea (asole aperte): parte da x0 e prosegue per len
 module fessura_smussata(x0, len, w, t) {
     e = smusso + 0.5;
-    hull() {
-        translate([x0, -w / 2 - e, -0.5]) cube([len, w + 2 * e, eps]);
-        translate([x0, -w / 2, smusso]) cube([len, w, t - 2 * smusso]);
-        translate([x0, -w / 2 - e, t + 0.5 - eps]) cube([len, w + 2 * e, eps]);
-    }
+    // sezione a trapezio estrusa lungo x
+    module trapezio(z0, z1, w0, w1)
+        hull() {
+            translate([x0, -w0 / 2, z0]) cube([len, w0, eps]);
+            translate([x0, -w1 / 2, z1 - eps]) cube([len, w1, eps]);
+        }
+    trapezio(-0.5, smusso, w + 2 * e, w);
+    trapezio(smusso - eps, t - smusso + eps, w, w);
+    trapezio(t - smusso, t + 0.5, w, w + 2 * e);
 }
 
 module tagli() {

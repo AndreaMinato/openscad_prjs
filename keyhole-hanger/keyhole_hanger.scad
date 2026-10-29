@@ -1,5 +1,5 @@
 // =====================================================================
-//  KEYHOLE HANGER  (v2)
+//  KEYHOLE HANGER  (v3)
 // =====================================================================
 //  Keyhole hanger for the back of wooden pieces (pictures, wood slices,
 //  small shelves). The head of a screw fixed in the wall goes through
@@ -7,9 +7,12 @@
 //  slot, so it cannot come out.
 //
 //  SHAPE
-//    A cup that fills a Forstner hole: face plate with the keyhole and a
-//    pocket behind it where the screw head slides. Optional flange
-//    (flangia_h > 0) resting on the wood. Glued or screwed (fissaggio).
+//    A cup that fills a Forstner hole, stacked from the face:
+//      piastrina (face plate with the keyhole) + tasca_h (pocket where
+//      the screw head slides) + fondo (closed bottom) = height.
+//    Optional flange (flangia_h > 0) resting on the wood: it is the wide
+//    rim of the face, so it overlaps the face plate instead of adding to
+//    the height. Glued or screwed (fissaggio).
 //    With an open bottom (fondo = 0) the pocket goes on into the wood,
 //    foro_extra mm below the body: a shallow body becomes a plate.
 //    The slot is ABOVE the entry hole: lowering the piece moves the screw
@@ -18,14 +21,15 @@
 //  RECIPES (only the values that change)
 //    flush cup, glued      defaults
 //    top hat, glued        flangia_h=1.5
-//    flush cup, screwed    fissaggio=1 fondo=0 gole=false
+//    flush cup, screwed    fissaggio=1 fondo=0 tasca_h=8 gole=false
 //                          (screws through the body into the hole floor,
 //                           like makerworld.com/models/997699)
-//    plate, screwed        fissaggio=1 corpo_h=5.5 flangia_h=2.5
-//                          flangia_d=50 interasse=36 fondo=0 foro_extra=4
+//    plate, screwed        fissaggio=1 tasca_h=3.5 fondo=0 foro_extra=4
+//                          flangia_h=2.5 flangia_d=50 interasse=36
 //                          gole=false (3 mm centering ring in the hole)
-//    flat plate, screwed   as above with corpo_h=2.5 foro_extra=7 (no ring:
-//                          any hole smaller than the plate, centred by eye)
+//    flat plate, screwed   as above with piastrina=2.5 tasca_h=0
+//                          foro_extra=7 (no ring: any hole smaller than
+//                          the plate, centred by eye)
 //
 //  HOW TO USE
 //    1. Drill the Forstner hole as the console says (echo). Mind the
@@ -63,14 +67,14 @@ dente       = 0;      // [0:0.05:0.4] slot narrowing per side before the seat, m
 
 /* [Body] */
 corpo_d     = 30;     // body diameter = Forstner bit, mm
-corpo_h     = 10;     // total height, flange included, mm
+tasca_h     = 6.8;    // pocket height where the screw head slides, mm (height = piastrina + tasca_h + fondo)
 fondo       = 1.2;    // closed bottom thickness, mm (0 = open, pocket goes on into the wood)
 foro_extra  = 0;      // with fondo = 0: wood hole depth below the body, mm
 gole        = true;   // glue grooves around the body
 
 /* [Flange] */
 flangia_d   = 36;     // flange diameter, mm
-flangia_h   = 0;      // flange thickness, mm (0 = no flange, flush)
+flangia_h   = 0;      // flange thickness, mm, overlaps the face plate (0 = no flange, flush)
 
 /* [Fixing] */
 fissaggio   = 0;      // [0:Colla, 1:Viti]
@@ -88,9 +92,12 @@ eps = 0.01;
 asola_w    = gambo_d + 2 * gioco;
 y_ingresso = -corsa / 2;
 y_blocco   =  corsa / 2;
-incasso    = corpo_h - flangia_h;                       // body depth in the wood
-foro_h     = incasso + (fondo == 0 ? foro_extra : 0);   // Forstner hole depth
-tasca_h    = corpo_h - piastrina - fondo + (fondo == 0 ? foro_extra : 0);
+// stacked from the face: piastrina, pocket, bottom; the flange overlaps from the face
+corpo_h    = max(piastrina + tasca_h + fondo, flangia_h);   // total height
+incasso    = corpo_h - flangia_h;                           // body depth in the wood
+foro_h     = incasso + (fondo == 0 ? foro_extra : 0);       // Forstner hole depth
+// room for the head: in the body (more if the flange is thicker) and in the wood
+tasca_tot  = corpo_h - piastrina - fondo + (fondo == 0 ? foro_extra : 0);
 vite_foro  = viti_d + 0.4;
 svasatura  = (viti_testa - viti_d) / 2;                 // countersink depth
 in_flangia = interasse / 2 - vite_foro / 2 >= corpo_d / 2;
@@ -98,8 +105,8 @@ in_flangia = interasse / 2 - vite_foro / 2 >= corpo_d / 2;
 assert(testa_d + 2 * gioco <= ingresso_d, "screw head does not pass through ingresso_d");
 assert(corsa + ingresso_d <= corpo_d - 2,
        "pocket breaks through the wall: reduce corsa or ingresso_d, or raise corpo_d");
-assert(tasca_h >= testa_h + 2 * gioco,
-       "pocket too shallow for the screw head: raise corpo_h, or fondo = 0 and foro_extra");
+assert(tasca_tot >= testa_h + 2 * gioco,
+       "pocket too shallow for the screw head: raise tasca_h, or fondo = 0 and foro_extra");
 if (fissaggio == 1) {
     assert(interasse / 2 - vite_foro / 2 >= ingresso_d / 2 + 1,
            "fixing screws cut into the pocket: raise interasse");
@@ -109,8 +116,8 @@ if (fissaggio == 1) {
            in_flangia ? "fixing screws off the flange: raise flangia_d / flangia_h"
                       : "fixing screws break the rim: reduce interasse or viti_testa");
 }
-echo(str("Forstner Ø", corpo_d, " x ", foro_h, " mm deep; ",
-         "screw head underside ", piastrina, "-", piastrina + tasca_h - testa_h,
+echo(str("height ", corpo_h, " mm; Forstner Ø", corpo_d, " x ", foro_h, " mm deep; ",
+         "screw head underside ", piastrina, "-", piastrina + tasca_tot - testa_h,
          " mm from the wall"));
 
 // ---------- 2D ----------

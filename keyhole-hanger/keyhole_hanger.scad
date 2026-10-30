@@ -69,6 +69,7 @@ corpo_d     = 30;     // body diameter = Forstner bit, mm
 tasca_h     = 6.8;    // pocket height where the screw head slides, mm (height = piastrina + tasca_h + fondo)
 fondo       = 1.2;    // closed bottom thickness, mm (0 = open, the wood hole is the pocket)
 gole        = true;   // glue grooves around the body
+smusso      = 0.5;    // chamfer on the outer edges of face and back, mm (0 = none)
 
 /* [Flange] */
 flangia_d   = 36;     // flange diameter, mm
@@ -156,6 +157,17 @@ module hanger() {
         if (gole && incasso >= 4)
             for (z = [flangia_h + 2.5 : 3 : corpo_h - 1.5])
                 translate([0, 0, -z]) rotate_extrude() translate([corpo_d / 2, 0]) circle(d = 1);
+        // face edge chamfer against elephant's foot (the flange is already chamfered)
+        if (smusso > 0 && flangia_h == 0)
+            rotate_extrude() polygon([[corpo_d / 2 - smusso - eps, eps], [corpo_d / 2 + eps, eps],
+                                      [corpo_d / 2 + eps, -smusso - eps]]);
+        // back edge: the body's, or the flange's when there is no body below it
+        if (smusso > 0) {
+            r_retro = incasso > 0 ? corpo_d / 2 : flangia_d / 2;
+            translate([0, 0, -corpo_h])
+                rotate_extrude() polygon([[r_retro - smusso - eps, -eps], [r_retro + eps, -eps],
+                                          [r_retro + eps, smusso + eps]]);
+        }
         if (fissaggio == 1)
             for (s = [-1, 1]) translate([s * interasse / 2, 0, 0]) {
                 translate([0, 0, -corpo_h - eps]) cylinder(d = vite_foro, h = corpo_h + 2 * eps);

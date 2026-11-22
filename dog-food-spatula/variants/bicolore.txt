@@ -1,4 +1,5 @@
 # Stampa bicolore: importa i due STL insieme nello slicer e caricali
 # come un solo oggetto con due parti; dai a ciascuna il suo filamento.
-corpo        parte=1
-decorazioni  parte=2
+# paletta_h = manico_h: spatola tutta piana, senza rampa.
+corpo        parte=1 paletta_h=4
+decorazioni  parte=2 paletta_h=4

@@ -11,6 +11,7 @@
 //    The dish is open at the tip: the tip edge is fondo thick in the
 //    middle, so it scrapes flat surfaces. The side walls curve into
 //    the floor (raccordo) instead of dropping vertically.
+//    The top outer edges are rounded (fillet) all around, ramp included.
 //    The text reads from the scoop to the paw (two lines, either can be
 //    empty). Pads and text stand rilievo above the top surface.
 //
@@ -21,7 +22,8 @@
 //
 //  PRINT NOTES
 //    - Flat back on the bed, no supports, no bridges. The bottom edge
-//      is chamfered (chamfer) against elephant's foot.
+//      is chamfered (chamfer) against elephant's foot, except the scoop
+//      tip, which stays square so the scraping edge keeps fondo.
 //    - PETG (or PLA for a quick prototype). FDM layer lines trap food:
 //      wash right after use; for daily food use print in a food-safe
 //      filament and keep it out of the dishwasher if PLA.
@@ -43,7 +45,7 @@ paletta_h   = 6;      // scoop thickness at the rim, mm
 punta_ang   = 12;     // [0:1:30] slant of the tip edge, degrees (0 = square)
 punta_r     = 4;      // tip corner radius, mm
 incavo_l    = 48;     // dish length from the tip, mm
-fondo       = 1.6;    // dish floor at the tip = scraping edge thickness, mm
+fondo       = 0.7;    // dish floor at the tip = scraping edge thickness, mm
 bordo       = 1.8;    // dish rim width on top of the side walls, mm
 raccordo    = 4;      // [0:0.5:6] radius of the curve from the side walls into the dish floor, mm (0 = vertical walls)
 
@@ -62,7 +64,8 @@ testo_x     = 0;             // shift the text along the handle, mm (+ = towards
 
 /* [Decorations] */
 rilievo     = 0.24;   // height of pads and text above the surface, mm (0 = none)
-chamfer     = 0.6;    // [0:0.1:1.5] 45 degree chamfer along the bottom edge, mm (0 = none)
+chamfer     = 0.6;    // [0:0.1:1.5] 45 degree chamfer along the bottom edge (not the scoop tip), mm (0 = none)
+fillet      = 1.5;    // [0:0.25:2.5] rounding of the top outer edges, for the grip, mm (0 = none)
 
 /* [Export] */
 parte       = 0;      // [0:Tutto, 1:Corpo, 2:Decorazioni]
@@ -77,6 +80,11 @@ dita_ang  = [-68, -24, 24, 68];              // toe positions around the paw end
 x_testa   = lunghezza - paletta_l;           // handle end = scoop start
 rampa     = 14;                              // length of the thickness ramp, mm
 incavo_d  = paletta_h - fondo;               // dish depth at the tip
+x0        = x_testa - rampa / 2;             // ramp start (top at manico_h)
+x1        = x_testa + rampa / 2;             // ramp end (top at paletta_h)
+// X bands with a planar top: [from, to, height at from, height at to]
+bande     = [[-20, x0, manico_h, manico_h], [x0, x1, manico_h, paletta_h],
+             [x1, lunghezza + 20, paletta_h, paletta_h]];
 // usable stretch of handle for the text
 testo_da  = zampa_x + zampa_d / 2 + 3;
 testo_a   = x_testa - rampa / 2 - 3;
@@ -85,6 +93,9 @@ assert(paletta_w >= manico_w, "paletta_w must be at least manico_w");
 assert(paletta_h >= manico_h, "paletta_h must be at least manico_h");
 assert(fondo > 0 && fondo < paletta_h, "fondo must be between 0 and paletta_h");
 assert(incavo_l < paletta_l + rampa, "incavo_l reaches past the ramp: reduce it");
+assert(chamfer + fillet <= manico_h, "chamfer + fillet must fit in manico_h");
+assert(fillet < punta_r && chamfer < punta_r, "fillet and chamfer must be smaller than punta_r");
+assert(zampa_x + zampa_d / 2 < x0, "the paw reaches the ramp: raise lunghezza");
 assert(testo_a > testo_da, "no room for the text: raise lunghezza or reduce paletta_l");
 
 echo(str("spatula ", lunghezza, " x ", 2 * (dita_r * sin(max(dita_ang)) + dita_d / 2), " mm (paw), scoop ",
@@ -132,18 +143,35 @@ module pezzo_2d(i, k = 0) {
     else if (i == len(dita_ang) + 1)
         manico_2d(k);
     else
-        paletta_2d(k);
+        // the tip is never inset: no chamfer or fillet on the scraping edge
+        paletta_2d(k, extra = k);
+}
+
+module fetta_2d(i, b, k) {
+    intersection() {
+        pezzo_2d(i, k);
+        translate([bande[b][0], -100]) square([bande[b][1] - bande[b][0], 200]);
+    }
+}
+
+// piece i inside band b: hull of its slices. Bottom: chamfer; top:
+// quarter-round fillet, the slices sheared to follow the band's top plane
+module pezzo_3d(i, b) {
+    xa = bande[b][0];
+    sl = (bande[b][3] - bande[b][2]) / (bande[b][1] - xa);   // top slope
+    hull() {
+        linear_extrude(eps) fetta_2d(i, b, chamfer);
+        translate([0, 0, chamfer]) linear_extrude(eps) fetta_2d(i, b, 0);
+        for (a = [0 : 15 : 90]) {
+            dz = -fillet + fillet * sin(a) - eps;
+            multmatrix([[1, 0, 0, 0], [0, 1, 0, 0],
+                        [sl, 0, 1, bande[b][2] - sl * xa + dz], [0, 0, 0, 1]])
+                linear_extrude(eps) fetta_2d(i, b, fillet * (1 - cos(a)));
+        }
+    }
 }
 
 // ---------- 3D ----------
-// thickness profile along X: manico_h, ramp, paletta_h
-module profilo() {
-    rotate([90, 0, 0]) linear_extrude(200, center = true)
-        polygon([[-5, -1], [lunghezza + 10, -1], [lunghezza + 10, paletta_h],
-                 [x_testa + rampa / 2, paletta_h], [x_testa - rampa / 2, manico_h],
-                 [-5, manico_h]]);
-}
-
 module incavo() {
     intersection() {
         // cutter with rounded bottom edges: the side walls leave the rim
@@ -169,16 +197,10 @@ module incavo() {
 
 module corpo() {
     difference() {
-        intersection() {
-            // 45 degree chamfer at the base: each convex piece is the hull
-            // of its inset bottom outline and its full outline above
-            // (explicit union: with lazy-union the for would be intersected)
-            union() for (i = [0 : n_pezzi - 1]) hull() {
-                linear_extrude(eps) pezzo_2d(i, chamfer);
-                translate([0, 0, chamfer]) linear_extrude(paletta_h - chamfer) pezzo_2d(i);
-            }
-            profilo();
-        }
+        // convex pieces cut in X bands; the paw only lives in the first.
+        // (explicit union: with lazy-union the for would be intersected)
+        union() for (i = [0 : n_pezzi - 1], b = [0 : len(bande) - 1])
+            if (b == 0 || i > len(dita_ang)) pezzo_3d(i, b);
         incavo();
     }
 }
@@ -213,10 +235,10 @@ module decorazioni() {
     if (rilievo > 0)
         translate([0, 0, manico_h - eps]) linear_extrude(rilievo + eps) {
             cuscinetti_2d();
-            // text longer than the handle is cut 1 mm from its edges
+            // text wider than the flat top of the handle is cut where the fillet starts
             intersection() {
                 testo_2d();
-                manico_2d(k = 1);
+                manico_2d(k = fillet);
             }
         }
 }

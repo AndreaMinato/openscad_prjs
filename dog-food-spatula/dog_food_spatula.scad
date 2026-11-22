@@ -9,8 +9,8 @@
 //    paw + handle are manico_h thick; a ramp brings the body up to
 //    paletta_h under the scoop, where a dish is carved into the top.
 //    The dish is open at the tip: the tip edge is fondo thick in the
-//    middle, so it scrapes flat surfaces. The side walls curve into
-//    the floor (raccordo) instead of dropping vertically.
+//    middle, so it scrapes flat surfaces. The sides slope gently into
+//    the floor (scivolo_lati wide, S profile: no edge at the rim).
 //    The top outer edges are rounded (fillet) all around, ramp included.
 //    The text reads from the scoop to the paw (two lines, either can be
 //    empty). Pads and text stand rilievo above the top surface.
@@ -47,7 +47,7 @@ punta_r     = 4;      // tip corner radius, mm
 incavo_l    = 48;     // dish length from the tip, mm
 fondo       = 0.7;    // dish floor at the tip = scraping edge thickness, mm
 bordo       = 1.8;    // dish rim width on top of the side walls, mm
-raccordo    = 4;      // [0:0.5:6] radius of the curve from the side walls into the dish floor, mm (0 = vertical walls)
+scivolo_lati = 9;     // [0:0.5:14] width of the gentle slope from the rim down to the dish floor, on each side, mm (0 = vertical walls)
 
 /* [Paw] */
 zampa_d     = 32;     // palm diameter, mm
@@ -93,6 +93,7 @@ assert(paletta_w >= manico_w, "paletta_w must be at least manico_w");
 assert(paletta_h >= manico_h, "paletta_h must be at least manico_h");
 assert(fondo > 0 && fondo < paletta_h, "fondo must be between 0 and paletta_h");
 assert(incavo_l < paletta_l + rampa, "incavo_l reaches past the ramp: reduce it");
+assert(bordo + scivolo_lati <= paletta_w / 2 - 1, "scivolo_lati too wide for paletta_w");
 assert(chamfer + fillet <= manico_h, "chamfer + fillet must fit in manico_h");
 assert(fillet < punta_r && chamfer < punta_r, "fillet and chamfer must be smaller than punta_r");
 assert(zampa_x + zampa_d / 2 < x0, "the paw reaches the ramp: raise lunghezza");
@@ -172,22 +173,36 @@ module pezzo_3d(i, b) {
 }
 
 // ---------- 3D ----------
+// one slice of the dish cutter, u = 0 at the rim .. 1 at the bottom of the slope
+scivolo_n = 16;
+module fetta_incavo(u) {
+    k = bordo + scivolo_lati * u;
+    translate([0, 0, paletta_h - incavo_d * u * u * (3 - 2 * u)])
+        linear_extrude(eps) paletta_2d(k = k, extra = k + 1);
+}
+
 module incavo() {
     intersection() {
-        // cutter with rounded bottom edges: the side walls leave the rim
-        // (bordo) vertically and curve inwards into the floor; the tip
-        // stays open (extra pushes every slice past it). Slices are
-        // convex, so their hull is the rounded cutter.
-        hull() {
-            translate([0, 0, paletta_h]) linear_extrude(1)
-                paletta_2d(k = bordo, extra = bordo + 1);
-            for (a = [0 : 10 : 90]) {
-                k = bordo + raccordo * (1 - cos(a));
-                translate([0, 0, paletta_h - raccordo * sin(a)])
-                    linear_extrude(eps) paletta_2d(k = k, extra = k + 1);
+        // cutter whose sides slope from the rim (bordo) down to the floor
+        // over scivolo_lati with an S profile (smoothstep): flat where it
+        // leaves the rim, flat where it meets the floor. The tip stays
+        // open (extra pushes every slice past it). Lofted as a union of
+        // hulls of consecutive slices (the profile is not convex).
+        union() {
+            hull() {
+                translate([0, 0, paletta_h]) linear_extrude(1)
+                    paletta_2d(k = bordo, extra = bordo + 1);
+                fetta_incavo(0);
             }
-            translate([0, 0, -1]) linear_extrude(eps)
-                paletta_2d(k = bordo + raccordo, extra = bordo + raccordo + 1);
+            for (i = [0 : scivolo_n - 1]) hull() {
+                fetta_incavo(i / scivolo_n);
+                fetta_incavo((i + 1) / scivolo_n);
+            }
+            hull() {
+                fetta_incavo(1);
+                translate([0, 0, -1]) linear_extrude(eps)
+                    paletta_2d(k = bordo + scivolo_lati, extra = bordo + scivolo_lati + 1);
+            }
         }
         // shallow ellipsoid: deepest at the tip, flat-ish across the width
         translate([lunghezza, 0, paletta_h])

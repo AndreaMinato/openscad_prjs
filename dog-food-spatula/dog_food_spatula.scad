@@ -13,11 +13,12 @@
 //    can wall), the +Y side flares out in a concave curve, and the tip
 //    is slanted (punta_ang) so the straight side's corner, nearly sharp
 //    (punta_r_dritto), reaches into the corner between wall and bottom.
-//    The dish is deepest along the tip and open on the tip and on the
-//    straight side: those edges are fondo thick at the tip, so they
-//    scrape. On the curved side a rim (bordo) slopes gently into the
-//    floor (scivolo_lati wide, S profile: no edge at the rim nor where
-//    it meets the floor).
+//    The dish is deepest along the tip and open on the tip, whose edge
+//    is fondo thick, so it scrapes. The straight side keeps a low lip
+//    (bordo_dritto thick at the tip, sloping into the floor over
+//    scivolo_dritto). On the curved side a full rim (bordo) slopes
+//    gently into the floor (scivolo_lati wide). Both slopes have an S
+//    profile: no edge at the rim nor where they meet the floor.
 //    The top outer edges are rounded (fillet) all around, ramp included.
 //    The text reads from the scoop to the paw (two lines, either can be
 //    empty). Pads and text stand rilievo above the top surface.
@@ -57,6 +58,8 @@ incavo_l    = 42;     // dish length, measured back from the tip edge, mm
 fondo       = 0.7;    // dish floor along the tip = scraping edge thickness, mm
 bordo       = 1.8;    // dish rim width along the curved side, mm
 scivolo_lati = 9;     // [0:0.5:14] width of the gentle slope from the curved rim down to the dish floor, mm (0 = vertical wall)
+bordo_dritto = 2.5;   // [0.5:0.1:6] thickness of the straight side's edge at the tip, mm (fondo = open like the tip, paletta_h = full rim)
+scivolo_dritto = 5;   // [0.5:0.5:10] width of the slope from the straight side's edge down to the dish floor, mm
 
 /* [Paw] */
 zampa_d     = 32;     // palm diameter, mm
@@ -115,6 +118,7 @@ assert(x_incavo > x1, "the dish reaches the ramp: reduce incavo_l");
 assert(paletta_h >= manico_h, "paletta_h must be at least manico_h");
 assert(fondo > 0 && fondo < paletta_h, "fondo must be between 0 and paletta_h");
 assert(bordo + scivolo_lati <= paletta_w - 4, "scivolo_lati too wide for paletta_w");
+assert(bordo_dritto >= fondo && bordo_dritto <= paletta_h, "bordo_dritto must be between fondo and paletta_h");
 assert(chamfer + fillet <= manico_h, "chamfer + fillet must fit in manico_h");
 assert(zampa_x + zampa_d / 2 < x0, "the paw reaches the ramp: raise lunghezza");
 assert(testo_a > testo_da, "no room for the text: raise lunghezza or reduce paletta_l");
@@ -230,15 +234,18 @@ module pezzo_3d(i, b) {
 // viewer's WASM engine hulls of thin slices can come out inside-out and
 // the boolean silently fails). Depth = an elliptic falloff behind the
 // tip edge (deepest along the tip, incavo_l long) times an S ramp
-// (smoothstep) over scivolo_lati from the curved rim. Open on the tip
-// and on the straight side.
+// (smoothstep) over scivolo_lati from the curved rim, and scaled down
+// near the straight side so its edge keeps bordo_dritto. Open on the tip.
 function d_punta(x, y) = cos(punta_ang) * (lunghezza - x) + sin(punta_ang) * (-hw0 - y);
 function bordo_curvo(x) = lato_curvo(min(x, x_B)) - bordo;
 function profondita(x, y) =
-    let(d = max(d_punta(x, y), 0), e = 1 - pow(d / incavo_l, 2), lato = bordo_curvo(x) - y)
+    let(d = max(d_punta(x, y), 0), e = 1 - pow(d / incavo_l, 2), lato = bordo_curvo(x) - y,
+        // depth fraction kept at the straight edge (1 = open)
+        c0 = (paletta_h - bordo_dritto) / incavo_d)
     // the last 4 mm of the entrance eased in: the ellipse starts vertical
     incavo_d * sqrt(max(e, 0)) * smooth((incavo_l - d) / 4)
-             * (scivolo_lati > 0 ? smooth(lato / scivolo_lati) : 1);
+             * (scivolo_lati > 0 ? smooth(lato / scivolo_lati) : 1)
+             * (1 - (1 - c0) * (1 - smooth((y + hw0) / scivolo_dritto)));
 
 module incavo() {
     nx = 90; ny = 49;

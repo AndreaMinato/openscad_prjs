@@ -10,7 +10,8 @@
 //    paletta_h under the scoop, where a dish is carved into the top.
 //    The dish is open at the tip: the tip edge is fondo thick in the
 //    middle, so it scrapes flat surfaces. The sides slope gently into
-//    the floor (scivolo_lati wide, S profile: no edge at the rim).
+//    the floor (scivolo_lati wide, S profile: no edge at the rim nor
+//    where it meets the floor).
 //    The top outer edges are rounded (fillet) all around, ramp included.
 //    The text reads from the scoop to the paw (two lines, either can be
 //    empty). Pads and text stand rilievo above the top surface.
@@ -80,6 +81,8 @@ dita_ang  = [-68, -24, 24, 68];              // toe positions around the paw end
 x_testa   = lunghezza - paletta_l;           // handle end = scoop start
 rampa     = 14;                              // length of the thickness ramp, mm
 incavo_d  = paletta_h - fondo;               // dish depth at the tip
+// x of the tip corner centre on side s: the tip edge is slanted, +Y furthest
+function xc_punta(s) = lunghezza - punta_r - (paletta_w / 2 - s * (paletta_w / 2 - punta_r)) * tan(punta_ang) / 2;
 x0        = x_testa - rampa / 2;             // ramp start (top at manico_h)
 x1        = x_testa + rampa / 2;             // ramp end (top at paletta_h)
 // X bands with a planar top: [from, to, height at from, height at to]
@@ -114,18 +117,12 @@ module manico_2d(k = 0) {
     }
 }
 
-// extra > 0 stretches the tip forward (used to open the dish at the tip)
-// (k > punta_r keeps a tiny corner: only used for the dish, open at the tip)
+// extra > 0 moves the tip corners forward (keeps the tip edge un-inset)
 module paletta_2d(k = 0, extra = 0) {
-    rc = max(punta_r - k, 0.01);
     hull() {
-        translate([x_testa, 0]) circle(d = max(manico_w - 2 * k, 0.1));
-        for (s = [-1, 1]) {
-            yc = s * (paletta_w / 2 - punta_r);
-            // tip edge slanted: the +Y corner is the furthest
-            xc = lunghezza - punta_r - (paletta_w / 2 - yc) * tan(punta_ang) / 2 + extra;
-            translate([xc, s * (paletta_w / 2 - k - rc)]) circle(r = rc);
-        }
+        translate([x_testa, 0]) circle(d = manico_w - 2 * k);
+        for (s = [-1, 1])
+            translate([xc_punta(s) + extra, s * (paletta_w / 2 - punta_r)]) circle(r = punta_r - k);
     }
 }
 
@@ -173,41 +170,41 @@ module pezzo_3d(i, b) {
 }
 
 // ---------- 3D ----------
-// one slice of the dish cutter, u = 0 at the rim .. 1 at the bottom of the slope
-scivolo_n = 16;
-module fetta_incavo(u) {
-    k = bordo + scivolo_lati * u;
-    translate([0, 0, paletta_h - incavo_d * u * u * (3 - 2 * u)])
-        linear_extrude(eps) paletta_2d(k = k, extra = k + 1);
-}
+// The dish is a depth map turned into one polyhedron (no hull: in the
+// viewer's WASM engine hulls of thin slices can come out inside-out and
+// the boolean silently fails). Depth = the ellipsoid (deepest at the
+// tip) times an S ramp (smoothstep) over scivolo_lati from each rim:
+// flat where it leaves the rim, blending into the floor with no edge.
+function smooth(t) = let(u = min(max(t, 0), 1)) u * u * (3 - 2 * u);
+// outer half width of the scoop on side s (+1 / -1) at x
+function semilarghezza(x, s) =
+    let(xa = x_testa, xb = xc_punta(s), ya = manico_w / 2, yb = paletta_w / 2)
+    x <= xa ? ya : x >= xb ? yb : ya + (yb - ya) * (x - xa) / (xb - xa);
+function profondita(x, y, hw) =
+    let(e = 1 - pow((x - lunghezza) / incavo_l, 2) - pow(y / (paletta_w * 0.8), 2),
+        lato = hw - abs(y))
+    incavo_d * sqrt(max(e, 0)) * (scivolo_lati > 0 ? smooth(lato / scivolo_lati) : 1);
 
 module incavo() {
-    intersection() {
-        // cutter whose sides slope from the rim (bordo) down to the floor
-        // over scivolo_lati with an S profile (smoothstep): flat where it
-        // leaves the rim, flat where it meets the floor. The tip stays
-        // open (extra pushes every slice past it). Lofted as a union of
-        // hulls of consecutive slices (the profile is not convex).
-        union() {
-            hull() {
-                translate([0, 0, paletta_h]) linear_extrude(1)
-                    paletta_2d(k = bordo, extra = bordo + 1);
-                fetta_incavo(0);
-            }
-            for (i = [0 : scivolo_n - 1]) hull() {
-                fetta_incavo(i / scivolo_n);
-                fetta_incavo((i + 1) / scivolo_n);
-            }
-            hull() {
-                fetta_incavo(1);
-                translate([0, 0, -1]) linear_extrude(eps)
-                    paletta_2d(k = bordo + scivolo_lati, extra = bordo + scivolo_lati + 1);
-            }
-        }
-        // shallow ellipsoid: deepest at the tip, flat-ish across the width
-        translate([lunghezza, 0, paletta_h])
-            scale([incavo_l, paletta_w * 0.8, incavo_d]) sphere(r = 1, $fn = 128);
-    }
+    nx = 72; ny = 49;
+    xs = [for (i = [0 : nx - 1]) lunghezza - incavo_l + (incavo_l + 2) * i / (nx - 1)];
+    // bottom surface (slightly above the top where the depth is 0, so
+    // the cutter never shares a face with the body), then the lid
+    fondo_pts = [for (x = xs) let(hp = semilarghezza(x, 1) - bordo, hn = semilarghezza(x, -1) - bordo)
+                 for (j = [0 : ny - 1]) let(y = -hn + (hp + hn) * j / (ny - 1))
+                     [x, y, paletta_h + 0.01 - profondita(x, y, y >= 0 ? hp : hn)]];
+    tetto_pts = [for (q = fondo_pts) [q[0], q[1], paletta_h + 1]];
+    n = nx * ny;
+    b = function(i, j) i * ny + j;
+    t = function(i, j) n + i * ny + j;
+    polyhedron(concat(fondo_pts, tetto_pts), concat(
+        [for (i = [0 : nx - 2], j = [0 : ny - 2], f = [[b(i, j), b(i + 1, j), b(i + 1, j + 1)],
+                                                       [b(i, j), b(i + 1, j + 1), b(i, j + 1)]]) f],
+        [for (i = [0 : nx - 2], j = [0 : ny - 2]) [t(i, j), t(i, j + 1), t(i + 1, j + 1), t(i + 1, j)]],
+        [for (i = [0 : nx - 2]) [b(i, 0), t(i, 0), t(i + 1, 0), b(i + 1, 0)]],
+        [for (i = [0 : nx - 2]) [b(i, ny - 1), b(i + 1, ny - 1), t(i + 1, ny - 1), t(i, ny - 1)]],
+        [for (j = [0 : ny - 2]) [b(0, j), b(0, j + 1), t(0, j + 1), t(0, j)]],
+        [for (j = [0 : ny - 2]) [b(nx - 1, j), t(nx - 1, j), t(nx - 1, j + 1), b(nx - 1, j + 1)]]));
 }
 
 module corpo() {

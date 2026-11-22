@@ -9,7 +9,8 @@
 //    paw + handle are manico_h thick; a ramp brings the body up to
 //    paletta_h under the scoop, where a dish is carved into the top.
 //    The dish is open at the tip: the tip edge is fondo thick in the
-//    middle, so it scrapes flat surfaces.
+//    middle, so it scrapes flat surfaces. The side walls curve into
+//    the floor (raccordo) instead of dropping vertically.
 //    The text reads from the scoop to the paw (two lines, either can be
 //    empty). Pads and text stand rilievo above the top surface.
 //
@@ -19,7 +20,8 @@
 //    with two parts and give each its filament.
 //
 //  PRINT NOTES
-//    - Flat back on the bed, no supports, no bridges.
+//    - Flat back on the bed, no supports, no bridges. The bottom edge
+//      is chamfered (chamfer) against elephant's foot.
 //    - PETG (or PLA for a quick prototype). FDM layer lines trap food:
 //      wash right after use; for daily food use print in a food-safe
 //      filament and keep it out of the dishwasher if PLA.
@@ -42,24 +44,25 @@ punta_ang   = 12;     // [0:1:30] slant of the tip edge, degrees (0 = square)
 punta_r     = 4;      // tip corner radius, mm
 incavo_l    = 48;     // dish length from the tip, mm
 fondo       = 1.6;    // dish floor at the tip = scraping edge thickness, mm
-bordo       = 1.8;    // dish side wall thickness, mm
+bordo       = 1.8;    // dish rim width on top of the side walls, mm
+raccordo    = 4;      // [0:0.5:6] radius of the curve from the side walls into the dish floor, mm (0 = vertical walls)
 
 /* [Paw] */
 zampa_d     = 32;     // palm diameter, mm
 dita_d      = 13;     // toe diameter, mm
 
 /* [Text] */
-testo1      = "Buon";        // first line (empty = none)
-testo2      = "APPETITO";    // second line (empty = none)
-testo1_size = 6;             // first line font size, mm
-testo2_size = 5.5;           // second line font size, mm
+testo1      = "LA TRIBÙ";      // first line (empty = none)
+testo2      = "DI SAMMY ODV";  // second line (empty = none)
+testo1_size = 5;             // first line font size, mm
+testo2_size = 5;             // second line font size, mm
 font1       = "Liberation Sans:style=Bold Italic";
 font2       = "Liberation Sans:style=Bold";
 testo_x     = 0;             // shift the text along the handle, mm (+ = towards the scoop)
 
 /* [Decorations] */
-rilievo     = 0.8;    // height of pads and text above the surface, mm (0 = none)
-smusso      = 0.4;    // inset of the first layers against elephant's foot, mm (0 = none)
+rilievo     = 0.24;   // height of pads and text above the surface, mm (0 = none)
+chamfer     = 0.6;    // [0:0.1:1.5] 45 degree chamfer along the bottom edge, mm (0 = none)
 
 /* [Export] */
 parte       = 0;      // [0:Tutto, 1:Corpo, 2:Decorazioni]
@@ -91,14 +94,6 @@ echo(str("spatula ", lunghezza, " x ", 2 * (dita_r * sin(max(dita_ang)) + dita_d
 // k = inset: every outline is a union of hulls of circles shrunk by k.
 // No offset(): on the paw outline it gives non-manifold extrusions in
 // OpenRSCAD 0.14 for some sizes.
-module zampa_2d(k = 0) {
-    translate([zampa_x, 0]) circle(d = zampa_d - 2 * k);
-    // each toe joined to the palm by a web: no deep notch between them
-    for (a = dita_ang) hull() {
-        translate([zampa_x - dita_r * cos(a), dita_r * sin(a)]) circle(d = dita_d - 2 * k);
-        translate([zampa_x, 0]) circle(d = dita_d * 0.7 - 2 * k);
-    }
-}
 
 module manico_2d(k = 0) {
     hull() {
@@ -108,22 +103,36 @@ module manico_2d(k = 0) {
 }
 
 // extra > 0 stretches the tip forward (used to open the dish at the tip)
+// (k > punta_r keeps a tiny corner: only used for the dish, open at the tip)
 module paletta_2d(k = 0, extra = 0) {
+    rc = max(punta_r - k, 0.01);
     hull() {
-        translate([x_testa, 0]) circle(d = manico_w - 2 * k);
+        translate([x_testa, 0]) circle(d = max(manico_w - 2 * k, 0.1));
         for (s = [-1, 1]) {
             yc = s * (paletta_w / 2 - punta_r);
             // tip edge slanted: the +Y corner is the furthest
             xc = lunghezza - punta_r - (paletta_w / 2 - yc) * tan(punta_ang) / 2 + extra;
-            translate([xc, yc]) circle(r = punta_r - k);
+            translate([xc, s * (paletta_w / 2 - k - rc)]) circle(r = rc);
         }
     }
 }
 
-module sagoma_2d(k = 0) {
-    zampa_2d(k);
-    manico_2d(k);
-    paletta_2d(k);
+// the outline as convex pieces: palm, toes, handle, scoop
+n_pezzi = len(dita_ang) + 3;
+module pezzo_2d(i, k = 0) {
+    if (i == 0)
+        translate([zampa_x, 0]) circle(d = zampa_d - 2 * k);
+    else if (i <= len(dita_ang))
+        // toe joined to the palm by a web: no deep notch between them
+        hull() {
+            a = dita_ang[i - 1];
+            translate([zampa_x - dita_r * cos(a), dita_r * sin(a)]) circle(d = dita_d - 2 * k);
+            translate([zampa_x, 0]) circle(d = dita_d * 0.7 - 2 * k);
+        }
+    else if (i == len(dita_ang) + 1)
+        manico_2d(k);
+    else
+        paletta_2d(k);
 }
 
 // ---------- 3D ----------
@@ -137,9 +146,21 @@ module profilo() {
 
 module incavo() {
     intersection() {
-        // side walls stay bordo thick, the tip stays open
-        translate([0, 0, -1]) linear_extrude(paletta_h + 2)
-            paletta_2d(k = bordo, extra = 2 * bordo + 1);
+        // cutter with rounded bottom edges: the side walls leave the rim
+        // (bordo) vertically and curve inwards into the floor; the tip
+        // stays open (extra pushes every slice past it). Slices are
+        // convex, so their hull is the rounded cutter.
+        hull() {
+            translate([0, 0, paletta_h]) linear_extrude(1)
+                paletta_2d(k = bordo, extra = bordo + 1);
+            for (a = [0 : 10 : 90]) {
+                k = bordo + raccordo * (1 - cos(a));
+                translate([0, 0, paletta_h - raccordo * sin(a)])
+                    linear_extrude(eps) paletta_2d(k = k, extra = k + 1);
+            }
+            translate([0, 0, -1]) linear_extrude(eps)
+                paletta_2d(k = bordo + raccordo, extra = bordo + raccordo + 1);
+        }
         // shallow ellipsoid: deepest at the tip, flat-ish across the width
         translate([lunghezza, 0, paletta_h])
             scale([incavo_l, paletta_w * 0.8, incavo_d]) sphere(r = 1, $fn = 128);
@@ -149,10 +170,12 @@ module incavo() {
 module corpo() {
     difference() {
         intersection() {
-            union() {
-                translate([0, 0, smusso]) linear_extrude(paletta_h) sagoma_2d();
-                if (smusso > 0)
-                    linear_extrude(smusso + eps) sagoma_2d(k = smusso);
+            // 45 degree chamfer at the base: each convex piece is the hull
+            // of its inset bottom outline and its full outline above
+            // (explicit union: with lazy-union the for would be intersected)
+            union() for (i = [0 : n_pezzi - 1]) hull() {
+                linear_extrude(eps) pezzo_2d(i, chamfer);
+                translate([0, 0, chamfer]) linear_extrude(paletta_h - chamfer) pezzo_2d(i);
             }
             profilo();
         }

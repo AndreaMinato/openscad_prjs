@@ -27,6 +27,8 @@
 //    parte = 1 (body) and parte = 2 (pads + text) export the two pieces
 //    in the same coordinates: load both in the slicer as one object
 //    with two parts and give each its filament.
+//      ./export.sh dog-food-spatula/variants/bicolore.txt
+//    writes both (corpo.stl, decorazioni.stl) in export/bicolore/.
 //
 //  PRINT NOTES
 //    - Flat back on the bed, no supports, no bridges. The bottom edge

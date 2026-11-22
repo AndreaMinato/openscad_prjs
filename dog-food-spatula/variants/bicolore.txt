@@ -1,0 +1,4 @@
+# Stampa bicolore: importa i due STL insieme nello slicer e caricali
+# come un solo oggetto con due parti; dai a ciascuna il suo filamento.
+corpo        parte=1
+decorazioni  parte=2

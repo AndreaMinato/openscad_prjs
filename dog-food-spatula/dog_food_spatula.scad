@@ -8,10 +8,16 @@
 //  SHAPE  (X = length, paw at -X, scoop at +X; flat back on z = 0)
 //    paw + handle are manico_h thick; a ramp brings the body up to
 //    paletta_h under the scoop, where a dish is carved into the top.
-//    The dish is open at the tip: the tip edge is fondo thick in the
-//    middle, so it scrapes flat surfaces. The sides slope gently into
-//    the floor (scivolo_lati wide, S profile: no edge at the rim nor
-//    where it meets the floor).
+//    The scoop is asymmetric, made to get food out of the bottom of a
+//    can: the -Y side runs straight on from the handle (it scrapes the
+//    can wall), the +Y side flares out in a concave curve, and the tip
+//    is slanted (punta_ang) so the straight side's corner, nearly sharp
+//    (punta_r_dritto), reaches into the corner between wall and bottom.
+//    The dish is deepest along the tip and open on the tip and on the
+//    straight side: those edges are fondo thick at the tip, so they
+//    scrape. On the curved side a rim (bordo) slopes gently into the
+//    floor (scivolo_lati wide, S profile: no edge at the rim nor where
+//    it meets the floor).
 //    The top outer edges are rounded (fillet) all around, ramp included.
 //    The text reads from the scoop to the paw (two lines, either can be
 //    empty). Pads and text stand rilievo above the top surface.
@@ -24,7 +30,8 @@
 //  PRINT NOTES
 //    - Flat back on the bed, no supports, no bridges. The bottom edge
 //      is chamfered (chamfer) against elephant's foot, except the scoop
-//      tip, which stays square so the scraping edge keeps fondo.
+//      tip and straight side, which stay square so the scraping edges
+//      keep fondo (the chamfer fades out along the straight side).
 //    - PETG (or PLA for a quick prototype). FDM layer lines trap food:
 //      wash right after use; for daily food use print in a food-safe
 //      filament and keep it out of the dishwasher if PLA.
@@ -40,15 +47,16 @@ manico_w    = 17;     // handle width, mm
 manico_h    = 4;      // handle and paw thickness, mm
 
 /* [Scoop] */
-paletta_l   = 60;     // scoop length, from the end of the handle to the tip, mm
-paletta_w   = 38;     // scoop width at the tip, mm
+paletta_l   = 60;     // scoop length, from the end of the handle to the furthest tip corner, mm
+paletta_w   = 34;     // scoop width at the tip, from the straight side to the curved side, mm
 paletta_h   = 6;      // scoop thickness at the rim, mm
-punta_ang   = 12;     // [0:1:30] slant of the tip edge, degrees (0 = square)
-punta_r     = 4;      // tip corner radius, mm
-incavo_l    = 48;     // dish length from the tip, mm
-fondo       = 0.7;    // dish floor at the tip = scraping edge thickness, mm
-bordo       = 1.8;    // dish rim width on top of the side walls, mm
-scivolo_lati = 9;     // [0:0.5:14] width of the gentle slope from the rim down to the dish floor, on each side, mm (0 = vertical walls)
+punta_ang   = 33;     // [5:1:45] slant of the tip edge, degrees (the straight side's corner is the furthest)
+punta_r     = 4;      // tip corner radius on the curved side, mm
+punta_r_dritto = 1;   // tip corner radius on the straight side (into the corner of the can), mm
+incavo_l    = 42;     // dish length, measured back from the tip edge, mm
+fondo       = 0.7;    // dish floor along the tip = scraping edge thickness, mm
+bordo       = 1.8;    // dish rim width along the curved side, mm
+scivolo_lati = 9;     // [0:0.5:14] width of the gentle slope from the curved rim down to the dish floor, mm (0 = vertical wall)
 
 /* [Paw] */
 zampa_d     = 32;     // palm diameter, mm
@@ -81,24 +89,33 @@ dita_ang  = [-68, -24, 24, 68];              // toe positions around the paw end
 x_testa   = lunghezza - paletta_l;           // handle end = scoop start
 rampa     = 14;                              // length of the thickness ramp, mm
 incavo_d  = paletta_h - fondo;               // dish depth at the tip
-// x of the tip corner centre on side s: the tip edge is slanted, +Y furthest
-function xc_punta(s) = lunghezza - punta_r - (paletta_w / 2 - s * (paletta_w / 2 - punta_r)) * tan(punta_ang) / 2;
 x0        = x_testa - rampa / 2;             // ramp start (top at manico_h)
 x1        = x_testa + rampa / 2;             // ramp end (top at paletta_h)
-// X bands with a planar top: [from, to, height at from, height at to]
-bande     = [[-20, x0, manico_h, manico_h], [x0, x1, manico_h, paletta_h],
-             [x1, lunghezza + 20, paletta_h, paletta_h]];
+hw0       = manico_w / 2;                    // straight side at y = -hw0
+y_B       = paletta_w - hw0;                 // curved side at full width
+x_B       = lunghezza - paletta_w * tan(punta_ang);   // tip edge meets the full width
+x_inizio  = x1;                              // scoop outline starts at the end of the ramp
+x_incavo  = lunghezza - incavo_l / cos(punta_ang);    // dish start along the straight side
+// X bands with a planar top: [from, to, height at from, height at to].
+// Short bands over the scoop: each piece is the hull of its band, so the
+// concave curved side is followed chord by chord.
+passo     = 3;
+n_fasce   = ceil((lunghezza - x1) / passo);
+bande     = concat([[-20, x0, manico_h, manico_h], [x0, x1, manico_h, paletta_h]],
+                   [for (i = [0 : n_fasce - 1])
+                       [x1 + i * passo, i == n_fasce - 1 ? lunghezza + 20 : x1 + (i + 1) * passo,
+                        paletta_h, paletta_h]]);
 // usable stretch of handle for the text
 testo_da  = zampa_x + zampa_d / 2 + 3;
 testo_a   = x_testa - rampa / 2 - 3;
 
 assert(paletta_w >= manico_w, "paletta_w must be at least manico_w");
+assert(x_B > x1 + 10, "the tip slant eats the scoop: reduce punta_ang or paletta_w, or raise paletta_l");
+assert(x_incavo > x1, "the dish reaches the ramp: reduce incavo_l");
 assert(paletta_h >= manico_h, "paletta_h must be at least manico_h");
 assert(fondo > 0 && fondo < paletta_h, "fondo must be between 0 and paletta_h");
-assert(incavo_l < paletta_l + rampa, "incavo_l reaches past the ramp: reduce it");
-assert(bordo + scivolo_lati <= paletta_w / 2 - 1, "scivolo_lati too wide for paletta_w");
+assert(bordo + scivolo_lati <= paletta_w - 4, "scivolo_lati too wide for paletta_w");
 assert(chamfer + fillet <= manico_h, "chamfer + fillet must fit in manico_h");
-assert(fillet < punta_r && chamfer < punta_r, "fillet and chamfer must be smaller than punta_r");
 assert(zampa_x + zampa_d / 2 < x0, "the paw reaches the ramp: raise lunghezza");
 assert(testo_a > testo_da, "no room for the text: raise lunghezza or reduce paletta_l");
 
@@ -106,29 +123,69 @@ echo(str("spatula ", lunghezza, " x ", 2 * (dita_r * sin(max(dita_ang)) + dita_d
          paletta_w, " mm wide; text area ", testo_a - testo_da, " x ", manico_w, " mm"));
 
 // ---------- 2D ----------
-// k = inset: every outline is a union of hulls of circles shrunk by k.
-// No offset(): on the paw outline it gives non-manifold extrusions in
-// OpenRSCAD 0.14 for some sizes.
+// k = inset: paw and handle are hulls of circles shrunk by k, the scoop
+// a computed polygon. No offset(): on the paw outline it gives
+// non-manifold extrusions in OpenRSCAD 0.14 for some sizes.
 
+// full width up to the end of the ramp: the scoop starts there, so no
+// scoop piece goes through the ramp's sheared slices (in the viewer's
+// WASM engine a sheared hull of the scoop could come out inside-out)
 module manico_2d(k = 0) {
     hull() {
         translate([zampa_x, 0]) circle(d = manico_w - 2 * k);
-        translate([x_testa, 0]) circle(d = manico_w - 2 * k);
+        translate([x1, 0]) circle(d = manico_w - 2 * k);
     }
 }
 
-// extra > 0 moves the tip corners forward (keeps the tip edge un-inset)
-module paletta_2d(k = 0, extra = 0) {
-    hull() {
-        translate([x_testa, 0]) circle(d = manico_w - 2 * k);
-        for (s = [-1, 1])
-            translate([xc_punta(s) + extra, s * (paletta_w / 2 - punta_r)]) circle(r = punta_r - k);
-    }
-}
+function smooth(t) = let(u = min(max(t, 0), 1)) u * u * (3 - 2 * u);
+function unit(v) = v / norm(v);
+
+// curved side: tangent to the handle at the end of the ramp, full width at x_B
+function curva_t(x) = min(max((x - x1) / (x_B - x1), 0), 1);
+function lato_curvo(x) = hw0 + (y_B - hw0) * pow(curva_t(x), 2);
+function lato_curvo_d(x) = 2 * (y_B - hw0) * curva_t(x) / (x_B - x1);
+function lato_curvo_k(x, k) = lato_curvo(x) - k * sqrt(1 + pow(lato_curvo_d(x), 2));
+// tip edge, from the straight side's corner (x = lunghezza) backwards
+function y_punta(x) = -hw0 + (lunghezza - x) / tan(punta_ang);
+// straight side inset: the chamfer (sotto) fades out over 10 mm after
+// the handle, as the dish starts thinning that edge
+function k_dritto(x, k, sotto) = sotto ? k * (1 - smooth((x - x1) / 10)) : k;
+
+// x where the inset curved side meets the tip edge
+function x_spigolo(k, lo = x1, hi = lunghezza, n = 40) =
+    let(m = (lo + hi) / 2)
+    n == 0 ? m : lato_curvo_k(m, k) > y_punta(m) ? x_spigolo(k, lo, m, n - 1)
+                                                 : x_spigolo(k, m, hi, n - 1);
+
+// arc of radius r rounding corner P; d1, d2 = unit directions of the two
+// edges away from P; from the d1 side to the d2 side
+function arco(P, d1, d2, r, n = 12) =
+    let(phi = acos(d1 * d2) / 2, C = P + r / sin(phi) * unit(d1 + d2),
+        T1 = P + r / tan(phi) * d1, T2 = P + r / tan(phi) * d2,
+        a1 = atan2(T1.y - C.y, T1.x - C.x), a2 = atan2(T2.y - C.y, T2.x - C.x),
+        da = let(d = a2 - a1) d > 180 ? d - 360 : d < -180 ? d + 360 : d)
+    [for (i = [0 : n]) C + r * [cos(a1 + da * i / n), sin(a1 + da * i / n)]];
+
+// scoop outline, counter-clockwise: straight side, corner A, tip edge,
+// corner B, curved side. The tip edge is never inset (no chamfer or
+// fillet on the scraping edge).
+function paletta_pts(k, sotto) =
+    let(sa = sin(punta_ang), ca = cos(punta_ang),
+        kA = k_dritto(lunghezza, k, sotto),
+        A = [lunghezza - kA * tan(punta_ang), -hw0 + kA],
+        arcoA = arco(A, [-1, 0], [-sa, ca], punta_r_dritto),
+        xb = x_spigolo(k), B = [xb, y_punta(xb)],
+        arcoB = arco(B, [sa, -ca], unit([-1, -lato_curvo_d(xb)]), punta_r),
+        xa_fine = arcoA[0].x, xb_fine = arcoB[len(arcoB) - 1].x)
+    concat([for (i = [0 : 15]) let(x = x_inizio + (xa_fine - x_inizio) * i / 16)
+                [x, -hw0 + k_dritto(x, k, sotto)]],
+           arcoA, arcoB,
+           [for (i = [1 : 48]) let(x = xb_fine - (xb_fine - x_inizio) * i / 48)
+                [x, lato_curvo_k(x, k)]]);
 
 // the outline as convex pieces: palm, toes, handle, scoop
 n_pezzi = len(dita_ang) + 3;
-module pezzo_2d(i, k = 0) {
+module pezzo_2d(i, k = 0, sotto = false) {
     if (i == 0)
         translate([zampa_x, 0]) circle(d = zampa_d - 2 * k);
     else if (i <= len(dita_ang))
@@ -141,13 +198,12 @@ module pezzo_2d(i, k = 0) {
     else if (i == len(dita_ang) + 1)
         manico_2d(k);
     else
-        // the tip is never inset: no chamfer or fillet on the scraping edge
-        paletta_2d(k, extra = k);
+        polygon(paletta_pts(k, sotto));
 }
 
-module fetta_2d(i, b, k) {
+module fetta_2d(i, b, k, sotto = false) {
     intersection() {
-        pezzo_2d(i, k);
+        pezzo_2d(i, k, sotto);
         translate([bande[b][0], -100]) square([bande[b][1] - bande[b][0], 200]);
     }
 }
@@ -158,7 +214,7 @@ module pezzo_3d(i, b) {
     xa = bande[b][0];
     sl = (bande[b][3] - bande[b][2]) / (bande[b][1] - xa);   // top slope
     hull() {
-        linear_extrude(eps) fetta_2d(i, b, chamfer);
+        linear_extrude(eps) fetta_2d(i, b, chamfer, sotto = true);
         translate([0, 0, chamfer]) linear_extrude(eps) fetta_2d(i, b, 0);
         for (a = [0 : 15 : 90]) {
             dz = -fillet + fillet * sin(a) - eps;
@@ -172,27 +228,27 @@ module pezzo_3d(i, b) {
 // ---------- 3D ----------
 // The dish is a depth map turned into one polyhedron (no hull: in the
 // viewer's WASM engine hulls of thin slices can come out inside-out and
-// the boolean silently fails). Depth = the ellipsoid (deepest at the
-// tip) times an S ramp (smoothstep) over scivolo_lati from each rim:
-// flat where it leaves the rim, blending into the floor with no edge.
-function smooth(t) = let(u = min(max(t, 0), 1)) u * u * (3 - 2 * u);
-// outer half width of the scoop on side s (+1 / -1) at x
-function semilarghezza(x, s) =
-    let(xa = x_testa, xb = xc_punta(s), ya = manico_w / 2, yb = paletta_w / 2)
-    x <= xa ? ya : x >= xb ? yb : ya + (yb - ya) * (x - xa) / (xb - xa);
-function profondita(x, y, hw) =
-    let(e = 1 - pow((x - lunghezza) / incavo_l, 2) - pow(y / (paletta_w * 0.8), 2),
-        lato = hw - abs(y))
-    incavo_d * sqrt(max(e, 0)) * (scivolo_lati > 0 ? smooth(lato / scivolo_lati) : 1);
+// the boolean silently fails). Depth = an elliptic falloff behind the
+// tip edge (deepest along the tip, incavo_l long) times an S ramp
+// (smoothstep) over scivolo_lati from the curved rim. Open on the tip
+// and on the straight side.
+function d_punta(x, y) = cos(punta_ang) * (lunghezza - x) + sin(punta_ang) * (-hw0 - y);
+function bordo_curvo(x) = lato_curvo(min(x, x_B)) - bordo;
+function profondita(x, y) =
+    let(d = max(d_punta(x, y), 0), e = 1 - pow(d / incavo_l, 2), lato = bordo_curvo(x) - y)
+    // the last 4 mm of the entrance eased in: the ellipse starts vertical
+    incavo_d * sqrt(max(e, 0)) * smooth((incavo_l - d) / 4)
+             * (scivolo_lati > 0 ? smooth(lato / scivolo_lati) : 1);
 
 module incavo() {
-    nx = 72; ny = 49;
-    xs = [for (i = [0 : nx - 1]) lunghezza - incavo_l + (incavo_l + 2) * i / (nx - 1)];
+    nx = 90; ny = 49;
+    xs = [for (i = [0 : nx - 1]) x0 + (lunghezza + 2 - x0) * i / (nx - 1)];
     // bottom surface (slightly above the top where the depth is 0, so
-    // the cutter never shares a face with the body), then the lid
-    fondo_pts = [for (x = xs) let(hp = semilarghezza(x, 1) - bordo, hn = semilarghezza(x, -1) - bordo)
-                 for (j = [0 : ny - 1]) let(y = -hn + (hp + hn) * j / (ny - 1))
-                     [x, y, paletta_h + 0.01 - profondita(x, y, y >= 0 ? hp : hn)]];
+    // the cutter never shares a face with the body), then the lid;
+    // from 1 mm outside the straight side to the curved rim
+    fondo_pts = [for (x = xs) let(y0 = -hw0 - 1, y1 = bordo_curvo(x))
+                 for (j = [0 : ny - 1]) let(y = y0 + (y1 - y0) * j / (ny - 1))
+                     [x, y, paletta_h + 0.01 - profondita(x, y)]];
     tetto_pts = [for (q = fondo_pts) [q[0], q[1], paletta_h + 1]];
     n = nx * ny;
     b = function(i, j) i * ny + j;
@@ -212,7 +268,10 @@ module corpo() {
         // convex pieces cut in X bands; the paw only lives in the first.
         // (explicit union: with lazy-union the for would be intersected)
         union() for (i = [0 : n_pezzi - 1], b = [0 : len(bande) - 1])
-            if (b == 0 || i > len(dita_ang)) pezzo_3d(i, b);
+            if (i <= len(dita_ang) ? b == 0
+                : i == len(dita_ang) + 1 ? bande[b][0] < x1 + hw0
+                : bande[b][1] > x_inizio)
+                pezzo_3d(i, b);
         incavo();
     }
 }

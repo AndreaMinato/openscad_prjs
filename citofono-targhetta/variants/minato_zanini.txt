@@ -1,0 +1,4 @@
+# citofono-targhetta: Minato - Zanini, two parts for a two-colour print
+# load both STLs together in Bambu Studio as one object with two parts
+bianco   parte=1
+nero     parte=2

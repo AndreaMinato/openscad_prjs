@@ -1,0 +1,2 @@
+# citofono-targhetta: blank plate to check the fit before the real card
+prova    parte=1 spessore=0.6 riga1=""

@@ -1,0 +1,2 @@
+# saddle only, to try the click on the real rod before printing the feet
+prova_scatto    vista=3

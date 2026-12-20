@@ -1,5 +1,5 @@
 // =====================================================================
-//  SPOOL STAND  (v2)
+//  SPOOL STAND  (v3)
 // =====================================================================
 //  Pair of identical feet holding a metal rod on which a filament spool
 //  turns, for filaments that cannot go through the AMS (TPU).
@@ -8,9 +8,11 @@
 //    Each foot is an "A" made of thin ribbons: two legs, a floor tie and
 //    a V brace that stops the legs from bowing. On top, a U saddle open
 //    upwards: a small ridge on each arm narrows it, the arms spring open
-//    and the rod clicks in below the ridges. The legs join the U at the
-//    bottom only, to leave the arms free to bend. A tongue on the outer
-//    side stops the rod ends, so rod and feet cannot slide apart.
+//    and the rod clicks in below the ridges, which keep pressing it on
+//    the bottom: the rod does not turn, the spool turns on it. The legs
+//    join the U at the bottom only, to leave the arms free to bend. A
+//    tongue on the outer side stops the rod ends; only the grip of the
+//    arms keeps a foot from sliding outwards off the rod.
 //    The ribbons are wide at the floor (prof_base) and narrow at the
 //    saddle (prof_sella): the rod rests over the middle of the base, so
 //    a foot stands up by itself.
@@ -28,30 +30,38 @@
 //  PRINT NOTES
 //    - As exported: lying on the outer side, no supports, no brim.
 //    - Print vista = 3 first (saddle only, a few minutes) to try the
-//      click: too hard = lower scatto, too loose = raise it, by 0.05.
+//      fit, changing 0.05 at a time: click too hard = lower scatto, rod
+//      slides out sideways = raise stretta.
+//    - PETG better than PLA: the arms stay under load, PLA relaxes more.
 //    - Two feet nested on one plate (256 mm bed); on smaller beds print
 //      vista = 1 twice.
 //    - spess = 1.6 is exactly 2 wall loops per side (0.4 nozzle): all
 //      perimeters, no infill. For a stiffer stand 2.4 with 3 loops.
-//    - PLA or PETG, 0.2-0.28 mm layers.
+//    - 0.2-0.28 mm layers.
+//
+//  CHANGES FROM v2
+//    - the saddle grips the rod: no clearance, ridges that press on it,
+//      longer saddle (v2 printed: good click, but the rod slid out easily)
 //
 //  CHANGES FROM v1
 //    - 8 mm rod instead of 10, click-in saddle (was a plain U)
 //
-//  STATUS: geometry checked (OpenRSCAD); not printed yet.
+//  STATUS: geometry checked (OpenRSCAD); v3 not printed yet.
 // =====================================================================
 
 /* [Rod] */
 perno_d     = 8;      // rod diameter, mm
 perno_h     = 145;    // rod centre height from the floor, mm
-gioco       = 0.2;    // clearance per side around the rod, mm
-// click, how much each ridge overlaps the rod, mm (0 = no click)
-scatto      = 0.2;    // [0:0.05:0.4]
+gioco       = 0;      // clearance per side around the rod, mm (0 = held tight)
+// click, how much each ridge overlaps the rod on the way in, mm
+scatto      = 0.2;    // [0.1:0.05:0.4]
+// grip, how much each arm stays pushed open by the seated rod, mm (less than scatto)
+stretta     = 0.1;    // [0:0.05:0.3]
 
 /* [Foot] */
 base        = 130;    // foot width on the floor, mm
 prof_base   = 40;     // depth at the floor, along the rod, mm
-prof_sella  = 14;     // depth of the saddle, along the rod, mm
+prof_sella  = 16;     // depth of the saddle, along the rod, mm
 prof_rinf   = 12;     // depth of floor tie and V brace, mm
 spess       = 1.6;    // ribbon thickness, mm
 spess_sella = 1.6;    // saddle wall thickness, mm (thicker = much harder click)
@@ -72,8 +82,8 @@ y_sella  = perno_h + gioco;             // U centre: the rod rests on the bottom
 r_est    = r_sella + spess_sella;
 r_dente  = 1;                           // radius of the click ridges
 x_dente  = perno_d / 2 - scatto + r_dente;
-// just above the resting rod, 0.1 mm of play
-y_dente  = perno_h + sqrt(pow(perno_d / 2 + r_dente + 0.1, 2) - pow(x_dente, 2));
+// height at which the seated rod still pushes the ridge out by stretta
+y_dente  = perno_h + sqrt(pow(perno_d / 2 + r_dente, 2) - pow(x_dente + stretta, 2));
 braccio  = y_dente + 1.2 - y_sella;     // straight arms above the U centre
 svaso    = 3;                           // funnel at the top of the arms
 alt_tot  = y_sella + braccio + svaso;
@@ -92,6 +102,7 @@ bobina_y = perno_h + perno_d / 2 - bobina_foro / 2;   // spool centre, hanging o
 luce_bob = bobina_y - bobina_d / 2;
 perno_min = bobina_l + 2 * prof_base + 4;
 
+assert(stretta < scatto, "stretta must be less than scatto, or there is no click");
 assert(prof_sella <= prof_base, "prof_sella must not exceed prof_base");
 assert(prof_rinf <= prof_sella, "prof_rinf must not exceed prof_sella");
 assert(luce_bob > 5, "the spool touches the floor: raise perno_h");
@@ -120,8 +131,7 @@ module u_vuota() {          // room for the rod
 }
 
 module denti_2d() {         // click ridges
-    if (scatto > 0)
-        for (s = [-1, 1]) translate([s * x_dente, y_dente]) circle(r = r_dente);
+    for (s = [-1, 1]) translate([s * x_dente, y_dente]) circle(r = r_dente);
 }
 
 module gambe_2d() {

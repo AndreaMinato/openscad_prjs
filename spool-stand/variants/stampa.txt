@@ -1,0 +1,3 @@
+# both feet on one plate (256 mm bed); for smaller beds use "piedino" twice
+coppia    vista=0
+# piedino vista=1 qty=2

@@ -2,5 +2,5 @@
 # diametro e 175 mm di altezza). Bicolore: importa i due STL insieme nello
 # slicer come un solo oggetto con due parti.
 # paletta_h = manico_h: tutta piana, senza rampa.
-corpo        parte=1 lunghezza=215 manico_w=20 manico_h=5 paletta_l=78 paletta_w=44 paletta_h=5 punta_ang=30 incavo_l=56 fondo=0.8 bordo=2 scivolo_lati=11 bordo_dritto=3 scivolo_dritto=6 zampa_d=36 dita_d=14.5 testo1_size=6.5 testo2_size=6.5
-decorazioni  parte=2 lunghezza=215 manico_w=20 manico_h=5 paletta_l=78 paletta_w=44 paletta_h=5 punta_ang=30 incavo_l=56 fondo=0.8 bordo=2 scivolo_lati=11 bordo_dritto=3 scivolo_dritto=6 zampa_d=36 dita_d=14.5 testo1_size=6.5 testo2_size=6.5
+corpo        parte=1 lunghezza=215 manico_w=20 manico_h=5 paletta_l=78 paletta_w=44 paletta_h=5 punta_ang=30 incavo_l=56 fondo=0.8 bordo=2 scivolo_lati=11 bordo_dritto=3 scivolo_dritto=6 zampa_w=36 testo1_size=6 testo2_size=6
+decorazioni  parte=2 lunghezza=215 manico_w=20 manico_h=5 paletta_l=78 paletta_w=44 paletta_h=5 punta_ang=30 incavo_l=56 fondo=0.8 bordo=2 scivolo_lati=11 bordo_dritto=3 scivolo_dritto=6 zampa_w=36 testo1_size=6 testo2_size=6

@@ -32,7 +32,8 @@ flangia_h = 1;      // flange thickness, mm
 /* [Button] */
 tasto_d   = 6.8;    // stem diameter, narrower than the hole in the shell, mm
 tasto_h   = 3;      // stem height above the flange, mm
-raggio    = 1;      // [0.1:0.1:3] radius of the rounded top edge, mm
+// radius of the rounded top edge, mm
+raggio    = 1;      // [0.1:0.1:3]
 
 /* [Hidden] */
 $fn = 128;

@@ -1,0 +1,11 @@
+# frame and tray for each of the five families
+1_cuore_cornice                     famiglia=1 parte="cornice"
+1_cuore_fondo                       famiglia=1 parte="fondo"
+2_cuore_quattro_cuccioli_cornice    famiglia=2 parte="cornice"
+2_cuore_quattro_cuccioli_fondo      famiglia=2 parte="fondo"
+3_due_cuccioli_cornice              famiglia=3 parte="cornice"
+3_due_cuccioli_fondo                famiglia=3 parte="fondo"
+4_un_cucciolo_cornice               famiglia=4 parte="cornice"
+4_un_cucciolo_fondo                 famiglia=4 parte="fondo"
+5_tre_cuccioli_cornice              famiglia=5 parte="cornice"
+5_tre_cuccioli_fondo                famiglia=5 parte="fondo"
